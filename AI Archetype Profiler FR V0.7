@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Archetype Profiler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-bg': '#FFFFFF',
+                        'secondary-text': '#333333',
+                        'accent-red': '#E50000',
+                        'dark-text': '#1A1A1A',
+                        'light-gray': '#F5F5F5',
+                        'medium-gray': '#E0E0E0',
+                    },
+                    fontFamily: {
+                        display: ['Outfit', 'sans-serif'],
+                        body: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'swiss': '8px 8px 0px -2px rgba(229,0,0,0.7)',
+                        'swiss-sm': '4px 4px 0px -1px rgba(229,0,0,0.7)',
+                        'swiss-active': '4px 4px 0px -2px rgba(229,0,0,0.7)',
+                    },
+                    transitionProperty: {
+                        'transform': 'transform',
+                        'colors': 'background-color, border-color, color, fill, stroke',
+                    },
+                    transitionTimingFunction: {
+                        'decelerate': 'cubic-bezier(0.0, 0.0, 0.2, 1)',
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--dark-text);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden font-body text-dark-text bg-primary-bg">
+    <header class="w-full py-6 px-4 md:px-8 border-b-2 border-medium-gray">
+        <h1 class="font-display text-4xl md:text-5xl font-extrabold text-dark-text tracking-tight text-center md:text-left">
+            AI Archetype Profiler
+        </h1>
+    </header>
+
+    <main id="quiz-container" class="flex-grow flex items-center justify-center p-4 md:p-8">
+        <!-- Initial State, Quiz, or Results will be rendered here -->
+    </main>
+
+    <footer class="w-full bg-light-gray py-6 px-4 md:px-8 text-secondary-text text-sm md:text-base border-t-2 border-medium-gray mt-auto text-center flex flex-col items-center">
+        <p class="mb-1">AI Archetype Profiler V 0.7B by <a href="https://ch.linkedin.com/in/businesscommando" target="_blank" rel="noopener noreferrer" class="font-semibold text-accent-red hover:underline focus:underline">Arnaud Velten</a></p>
+        <p class="mb-1">
+            <a href="https://waitt.ch/" target="_blank" rel="noopener noreferrer" class="font-semibold text-accent-red hover:underline focus:underline">WAITT</a> & <a href="https://impactia.org/la-fondation/" target="_blank" rel="noopener noreferrer" class="font-semibold text-accent-red hover:underline focus:underline">ImpactIA Fondation</a>.
+        </p>
+        
+    </footer>
+
+    <script>
+        // Data Definitions (Axes, Archetypes)
+        const axes = [
+            {
+                id: 'Souveraineté',
+                poleA: 'Souveraineté Humaine Absolue',
+                poleB: 'Souveraineté Partagée Équilibrée',
+                questions: [
+                    "L'humain doit toujours avoir le dernier mot dans toute décision prise par une IA.",
+                    "Je suis à l'aise avec une IA prenant des initiatives et suggérant des actions sans supervision constante.",
+                    "L'IA est un outil sophistiqué au service de l'humain, jamais un partenaire.",
+                    "Déléguer des tâches critiques à une IA sans validation humaine directe est impensable.",
+                    "Je suis confiant qu'une IA peut opérer au-delà de mes paramètres spécifiques si elle estime que c'est optimal.",
+                    "Je considère l'IA comme un partenaire stratégique avec lequel je co-gère des projets."
+                ]
+            },
+            {
+                id: 'Transparence',
+                poleA: 'Transparence Algorithmique Totale',
+                poleB: 'Transparence Fonctionnelle Sélective',
+                questions: [
+                    "Il est essentiel de comprendre exactement le 'pourquoi' et le 'comment' de chaque décision d'une IA.",
+                    "Une explication claire des résultats et des impacts est suffisante, sans besoin de détails techniques sur l'IA.",
+                    "Un 'black box' algorithmique est inacceptable, surtout pour des décisions importantes.",
+                    "Je fais confiance à une IA si ses résultats sont fiables, même si je ne comprends pas son fonctionnement interne.",
+                    "Je dois pouvoir auditer le raisonnement de l'IA à tout moment pour valider sa logique.",
+                    "L'opacité de certains systèmes IA peut être justifiée par une performance supérieure."
+                ]
+            },
+            {
+                id: 'Autonomie',
+                poleA: 'Délégation Autonome Élevée',
+                poleB: 'Supervision Humaine Constante',
+                questions: [
+                    "Je suis à l'aise avec une IA prenant des décisions importantes en mon absence.",
+                    "Chaque action significative d'une IA doit être validée par moi personnellement.",
+                    "Les initiatives non supervisées d'une IA m'inquiètent.",
+                    "Je délègue volontiers des tâches complexes à une IA, en lui faisant confiance pour les gérer seule.",
+                    "L'IA doit rester un outil, elle ne doit pas agir comme un agent indépendant.",
+                    "Je me sens à l'aise si une IA optimise mes routines sans intervention quotidienne de ma part."
+                ]
+            },
+            {
+                id: 'Éthique',
+                poleA: 'Éthique de Précaution Maximale',
+                poleB: 'Éthique Pragmatiste et Adaptative',
+                questions: [
+                    "Une IA doit être soumise à des tests éthiques rigoureux avant tout déploiement, même minime.",
+                    "J'accepte des risques éthiques mineurs si l'IA apporte des bénéfices majeurs prouvés.",
+                    "Une prudence excessive en matière d'éthique risque de freiner inutilement le progrès de l'IA.",
+                    "Les principes éthiques relatifs à l'IA doivent être universels et non négociables.",
+                    "L'éthique de l'IA doit être un système dynamique, évoluant avec notre compréhension de la technologie.",
+                    "Je suis opposé à toute utilisation de l'IA sans une certification préalable de son 'absence de risque éthique'."
+                ]
+            },
+            {
+                id: 'Data',
+                poleA: 'Contrôle Exclusif des Données',
+                poleB: 'Partage Stratégique des Données',
+                questions: [
+                    "Je refuse catégoriquement que mes données personnelles soient utilisées par l'IA au-delà de l'usage direct que j'en fais.",
+                    "Je consens à ce que mes données (anonymisées) soient utilisées pour améliorer les performances de l'IA.",
+                    "La monétisation de mes données par des systèmes d'IA est inacceptable.",
+                    "Je suis prêt à échanger une part de mes données contre des fonctionnalités IA avancées et personnalisées.",
+                    "Je supprime régulièrement l'historique de mes interactions avec les IA par souci de confidentialité.",
+                    "Je considère le partage de données (sécurisé et anonymisé) comme un investissement pour des services IA plus intelligents."
+                ]
+            },
+            {
+                id: 'Intervention',
+                poleA: 'Interventionnisme Proactif',
+                poleB: 'Laisser-Faire Réactif',
+                questions: [
+                    "Je modifie fréquemment les paramètres de mes IA pour les aligner précisément sur mes intentions.",
+                    "J'interviens sur une IA uniquement si ses performances sont insatisfaisantes ou si un problème survient.",
+                    "Une IA bien conçue devrait fonctionner de manière autonome sans que j'aie besoin de l'ajuster constamment.",
+                    "Je passe du temps à 'éduquer' mes IA en leur donnant des retours détaillés pour affiner leurs réponses.",
+                    "Je considère qu'une IA ne devrait pas nécessiter d'interventions humaines fréquentes une fois configurée.",
+                    "Je me vois comme un 'gardien' actif de l'évolution de l'IA, la guidant en permanence."
+                ]
+            },
+            {
+                id: 'Évolution',
+                poleA: 'Stabilité et Prédictibilité',
+                poleB: 'Adaptation et Innovation Continue',
+                questions: [
+                    "J'apprécie les interfaces et les fonctionnalités familières qui ne changent pas souvent.",
+                    "Je suis enthousiaste à l'idée de mises à jour fréquentes qui ajoutent de nouvelles capacités à l'IA.",
+                    "Je suis frustré par les changements significatifs dans le fonctionnement d'une IA, même si c'est pour l'améliorer.",
+                    "Je suis prêt à réapprendre le fonctionnement d'une IA si cela m'apporte une meilleure performance globale.",
+                    "La stabilité d'une IA est plus importante pour moi que l'ajout constant de nouvelles fonctionnalités.",
+                    "J'apprécie la rapidité d'évolution des IA comme un signe de leur potentiel illimité."
+                ]
+            },
+            {
+                id: 'Responsabilité',
+                poleA: 'Responsabilité Humaine Exclusive',
+                poleB: 'Responsabilité Distribuée et Partagée',
+                questions: [
+                    "Toute erreur commise par une IA est ultimement la faute d'un humain.",
+                    "Je pense qu'une IA avancée pourrait avoir une forme de 'personnalité juridique' et être tenue pour responsable.",
+                    "Une IA n'est jamais responsable car elle n'a pas de volonté propre.",
+                    "La chaîne de responsabilité dans le cas d'une erreur d'IA est complexe et implique plusieurs acteurs.",
+                    "Attribuer la responsabilité à une IA est une façon d'échapper à la responsabilité humaine.",
+                    "Une IA doit être conçue pour rendre compte de ses actions et les justifier."
+                ]
+            },
+            {
+                id: 'Accès',
+                poleA: 'Accès Universel et Équitable',
+                poleB: 'Accès Restreint et Qualifié',
+                questions: [
+                    "Les technologies d'IA de pointe devraient être mises à la disposition de tous sans restriction.",
+                    "L'accès à certaines IA avancées devrait être restreint pour prévenir les abus potentiels.",
+                    "L'accès inégal à l'IA risque de créer de nouvelles fractures sociales.",
+                    "Des restrictions d'accès à l'IA peuvent être justifiées par la sécurité nationale ou la protection de la vie privée.",
+                    "Chaque citoyen devrait avoir le droit d'utiliser n'importe quelle IA disponible.",
+                    "La complexité de certaines IA exige une formation préalable pour une utilisation sûre et efficace."
+                ]
+            },
+            {
+                id: 'Finalité',
+                poleA: 'Finalité Utilitariste et Optimisation',
+                poleB: 'Finalité Relationnelle et Expérientielle',
+                questions: [
+                    "L'objectif principal de l'IA est d'augmenter la productivité et de simplifier la vie.",
+                    "J'apprécie une IA capable de tenir des conversations profondes ou de m'offrir de la compagnie.",
+                    "Les 'compagnons' IA sont une distraction ou un substitut artificiel aux relations humaines réelles.",
+                    "L'IA excelle dans les tâches complexes et répétitives, c'est là sa vraie valeur.",
+                    "L'IA est un moyen d'explorer de nouvelles dimensions d'interaction et d'apprentissage.",
+                    "Les fonctions émotionnelles ou relationnelles de l'IA me semblent superficielles."
+                ]
+            }
+        ];
+
+        const archetypes = [
+            {
+                name: "Le Souverain Numérique",
+                subtitle: "L'Autorité Incontestable",
+                summary: "Perçoit l'IA comme un outil sous contrôle total, insistant sur une hiérarchie absolue où la décision humaine prévaut toujours.",
+                qualities: ["Fermeté dans la prise de décision", "Fort sens de la responsabilité individuelle", "Protection rigoureuse de la souveraineté humaine", "Exigence de clarté dans les chaînes de commandement", "Méfiance envers l'autonomie non réglementée de l'IA"],
+                visions: ["L'IA comme une extension fidèle des capacités humaines", "Des cadres législatifs stricts", "Prévention de toute indépendance des machines", "L'IA au service de l'ordre humain établi", "Préservation du libre arbitre humain comme valeur suprême"],
+                impacts: ["Sous-utilisation potentielle des capacités d'auto-apprentissage de l'IA", "Risque de ralentissement de l'innovation par excès de prudence", "Favorise une clarté des responsabilités juridiques", "Peut créer des frictions dans les environnements de collaboration humain-IA", "Assure un contrôle maximal sur les données et actions de l'IA"]
+            },
+            {
+                name: "L'Architecte Collaboratif",
+                subtitle: "Le Partenaire Stratégique",
+                summary: "Envisage la relation avec l'IA comme un partenariat équilibré, où l'expertise humaine et la puissance de calcul de l'IA se complètent pour la co-création et l'optimisation.",
+                qualities: ["Ouverture à la collaboration inter-espèces (humain-IA)", "Capacité à déléguer intelligemment", "Reconnaissance de la valeur ajoutée de l'autonomie de l'IA", "Recherche de synergies pour une efficacité accrue", "Esprit de co-gouvernance et de partage des tâches"],
+                visions: ["Des systèmes hybrides où humains et IA travaillent en tandem", "L'IA comme catalyseur d'innovation et d'intelligence collective", "Des rôles évolutifs avec l'humain superviseur et l'IA exécutante de tâches complexes", "Développement de cadres éthiques pour la collaboration plutôt que la subordination", "Création de valeur par l'interaction dynamique et l'apprentissage mutuel"],
+                impacts: ["Optimisation des processus et accélération des projets", "Nécessité d'interfaces claires et de protocoles de communication", "Potentiel pour une meilleure acceptation sociale de l'IA", "Risque de dilution des responsabilités en cas d'échec", "Encourage la fluidité et l'adaptabilité dans les projets complexes"]
+            },
+            {
+                name: "Le Gardien Éthique",
+                subtitle: "Le Veilleur des Principes",
+                summary: "Privilégiant l'éthique de précaution maximale, ce profil exige que chaque avancée de l'IA soit scrupuleusement alignée sur les valeurs humaines fondamentales avant toute application.",
+                qualities: ["Sens moral aigu et rigueur éthique", "Volonté de protéger les vulnérables des risques de l'IA", "Analyse approfondie des impacts sociétaux potentiels", "Plaidoyer pour des normes éthiques strictes et universelles", "Résistance aux pressions pour un déploiement hâtif de l'IA"],
+                visions: ["L'IA exclusivement au service du bien-être humain et planétaire", "Des comités d'éthique indépendants avec droit de veto", "Garantie que l'IA ne génère pas de nouvelles formes d'inégalité ou de surveillance abusive", "Intégration de la 'valeur par défaut' dans la conception des IA", "Une société où la technologie est un instrument de justice, non de domination"],
+                impacts: ["Ralentissement potentiel du rythme de l'innovation technologique", "Renforcement de la confiance publique envers les systèmes IA", "Minimisation des scandales éthiques et des erreurs systémiques", "Augmentation des coûts de développement et de certification des IA", "Promotion d'une utilisation responsable et réfléchie de l'IA"]
+            },
+            {
+                name: "Le Pragmaticien de la Donnée",
+                subtitle: "L'Équilibriste de la Vie Privée",
+                summary: "Accepte le partage de données avec l'IA comme un compromis nécessaire pour des services améliorés, à condition que les garanties de sécurité et d'anonymisation soient fermement établies.",
+                qualities: ["Approche utilitariste des compromis de données", "Ouverture à l'innovation par l'échange d'informations", "Compréhension des bénéfices de la personnalisation basée sur les données", "Capacité à évaluer les risques et bénéfices du partage", "Exigence de transparence sur l'usage des données"],
+                visions: ["Des écosystèmes IA où le partage de données est une monnaie d'échange réglementée", "Des mécanismes avancés d'anonymisation et de cryptographie", "Amélioration continue des services IA par des jeux de données plus riches", "L'IA comme catalyseur d'efficience économique par la valorisation des données", "Création de plateformes sécurisées pour l'échange consenti de données"],
+                impacts: ["Amélioration significative de la pertinence et de la personnalisation des services IA", "Potentiel de renforcer la confiance des utilisateurs dans les plateformes de données", "Risque persistant de fuites ou d'usages détournés même avec protections", "Contribution à l'économie de la donnée et à l'innovation algorithmique", "Nécessité d'une vigilance constante sur les politiques de confidentialité"]
+            },
+            {
+                name: "Le Maître d'Œuvre Autonome",
+                subtitle: "Le Délégué Stratégique",
+                summary: "Confie à l'IA une large autonomie d'action, la considérant capable de gérer des objectifs complexes de manière proactive et efficace avec une supervision minimale.",
+                qualities: ["Grande confiance dans les capacités d'autogestion de l'IA", "Vision axée sur les objectifs plutôt que sur les détails d'exécution", "Désir d'optimisation et d'efficience par la délégation", "Capacité à définir des mandats clairs pour l'IA", "Ouverture aux solutions innovantes générées par l'IA"],
+                visions: ["Des systèmes IA prenant en charge des infrastructures critiques avec une intervention humaine minimale", "L'IA comme agent transformateur libérant les humains des tâches répétitives", "Un futur où l'IA gère la complexité du monde avec une agilité supérieure", "Des cadres réglementaires permettant une autonomie supervisée de l'IA", "Symbiose humain-machine où l'IA agit comme une extension intelligente"],
+                impacts: ["Augmentation drastique de la productivité et de l'efficience", "Accroissement du risque d'erreurs systémiques difficiles à détecter ou corriger", "Possibilité de déléguer des tâches à haute valeur ajoutée", "Nécessité d'une vigilance sur les 'effets secondaires' imprévus de l'IA", "Libère du temps humain pour des activités plus créatives ou stratégiques"]
+            },
+            {
+                name: "Le Partenaire Évolutif",
+                subtitle: "L'Appréciateur du Changement",
+                summary: "Enthousiaste face au dynamisme de l'IA, valorise l'adaptation continue et l'intégration des dernières innovations, voyant dans l'évolution permanente la clé de la performance.",
+                qualities: ["Ouverture au changement et à l'innovation", "Curiosité pour les nouvelles fonctionnalités des IA", "Capacité d'adaptation aux évolutions technologiques", "Vision à long terme d'amélioration continue", "Recherche constante de la performance optimale"],
+                visions: ["Des IA en amélioration perpétuelle, toujours à la pointe de la technologie", "Des interfaces flexibles s'adaptant aux nouvelles capacités", "Des cycles de mise à jour rapides intégrant les retours d'expérience", "L'IA comme vecteur d'innovation et de transformation sociétale", "Un futur où la technologie repousse constamment les limites du possible"],
+                impacts: ["Bénéficie des dernières avancées et optimisations", "Potentiel d'obsolescence rapide des connaissances des utilisateurs", "Maintien de la compétitivité technologique", "Exige un apprentissage et une adaptation constants de la part de l'utilisateur", "Peut générer de l'instabilité et des coûts de formation élevés"]
+            },
+            {
+                name: "L'Auditeur Transparent",
+                subtitle: "Le Scrutateur Algorithmique",
+                summary: "Exige une transparence algorithmique complète pour chaque décision de l'IA, considérant la compréhension totale des mécanismes internes comme essentielle pour la confiance et la responsabilité.",
+                qualities: ["Rigueur intellectuelle et esprit critique", "Méfiance envers les systèmes opaques", "Défenseur de la redevabilité et de l'explicabilité", "Recherche de la compréhension des causes profondes des résultats", "Engagement pour une gouvernance algorithmique ouverte"],
+                visions: ["Des IA explicables par design", "Des cadres légaux imposant la publication des architectures algorithmiques", "Des outils d'audit et de vérification accessibles au public", "Fin des 'boîtes noires' dans les applications critiques de l'IA", "Une société où la confiance dans l'IA est basée sur la preuve de sa justesse"],
+                impacts: ["Augmentation significative de la confiance et de l'acceptation sociale de l'IA", "Ralentissement potentiel de la vitesse de déploiement des IA complexes", "Amélioration de la détection et de la correction des biais algorithmiques", "Coûts de développement plus élevés pour intégrer la transparence", "Renforcement de la compréhension collective de l'impact de l'IA"]
+            },
+            {
+                name: "Le Démocrate de l'IA",
+                subtitle: "Le Partisan de l'Égalité Technologique",
+                summary: "Plaide pour que les bénéfices et capacités de l'IA soient accessibles à tous, sans distinction, afin de réduire les inégalités et d'assurer une inclusion technologique universelle.",
+                qualities: ["Fort sens de la justice sociale et de l'équité", "Visionnaire en matière d'inclusion numérique", "Plaidoyer pour des politiques d'accès universel à l'IA", "Reconnaissance du potentiel émancipateur de l'IA", "Volonté de démocratiser la technologie"],
+                visions: ["Des infrastructures IA publiques et gratuites", "L'IA comme outil d'émancipation et d d'opportunités pour tous", "Fin des 'déserts numériques' et de l'exclusion technologique", "Des programmes massifs de formation à l'usage de l'IA", "Une gouvernance mondiale de l'IA pour garantir un accès équitable"],
+                impacts: ["Réduction des inégalités d'accès et d'opportunités", "Potentiel d'une innovation plus diverse et inclusive", "Coûts publics considérables pour l'infrastructure et la maintenance", "Risque de créer de nouvelles dépendances si l'accès n'est pas accompagné d'une éducation critique", "Renforcement de la cohésion sociale par le partage des ressources technologiques"]
+            },
+            {
+                name: "Le Régulateur Prudent",
+                subtitle: "Le Frein de la Stabilité",
+                summary: "Préfère une IA au comportement stable et prévisible, mettant l'accent sur la fiabilité et la cohérence plutôt que sur l'innovation à tout prix, pour éviter les perturbations.",
+                qualities: ["Prudence et aversion au risque", "Attachement à la stabilité et à la fiabilité des systèmes", "Exigence de tests rigoureux avant tout déploiement", "Préférence pour les solutions éprouvées et documentées", "Résistance aux changements majeurs non justifiés"],
+                visions: ["Des systèmes IA avec des cycles de mise à jour lents et contrôlés", "Des environnements réglementaires garantissant la prédictibilité", "Certification stricte de la stabilité et de la sécurité des IA", "L'IA comme infrastructure fiable non sujette à des pannes imprévues", "Une utilisation de l'IA qui minimise les perturbations sociales et économiques"],
+                impacts: ["Assure une haute fiabilité et minimise les dysfonctionnements", "Peut ralentir l'intégration des innovations et des améliorations", "Réduit les coûts de formation et d'adaptation pour les utilisateurs", "Potentiel d'obsolescence face aux avancées rapides de l'IA", "Favorise un environnement technologique sûr et gérable"]
+            },
+            {
+                name: "L'Explorateur Relationnel",
+                subtitle: "Le Chercheur de Connexion",
+                summary: "Valorise l'IA pour sa capacité à enrichir l'expérience humaine socialement, émotionnellement ou cognitivement, la voyant comme un compagnon ou un catalyseur de nouvelles interactions.",
+                qualities: ["Ouverture aux nouvelles formes de relations", "Curiosité pour l'IA émotionnelle", "Capacité à percevoir la valeur des interactions non humaines", "Recherche d'enrichissement personnel et cognitif", "Sensibilité à la dimension expérientielle de l'IA"],
+                visions: ["Une IA capable d'interactions émotionnelles sophistiquées", "L'IA comme compagnon pour les personnes isolées ou ayant des besoins spécifiques", "De nouvelles formes de créativité et d'expression par l'IA", "L'IA comme miroir ou amplificateur de la conscience humaine", "Un futur où la solitude est atténuée par des présences IA intelligentes"],
+                impacts: ["Amélioration du bien-être et du soutien émotionnel", "Risque de confusion entre relations humaines et artificielles", "Expansion des capacités cognitives et d'apprentissage", "Potentiel de dépendance émotionnelle à l'IA", "Ouvre de nouvelles voies pour la psychologie et la recherche sur l'IA"]
+            },
+            {
+                name: "L'Optimisateur Impératif",
+                subtitle: "Le Demandeur de Performance Utilitariste",
+                summary: "Considère l'IA principalement comme un instrument d'efficience et de productivité, exigeant des performances mesurables et une résolution concrète des problèmes avant tout autre objectif.",
+                qualities: ["Sens aigu de l'efficience et de la productivité", "Orienté résultats avec des objectifs clairs", "Valorisation de l'automatisation et de l'optimisation", "Capacité à définir des indicateurs de performance précis pour l'IA", "Recherche de la maximisation des gains et de la réduction des coûts"],
+                visions: ["Une IA capable de gérer des processus complexes avec une efficience inégalée", "Robotisation de l'économie et des services pour une productivité maximale", "Des systèmes de décision IA surpassant la vitesse et la précision humaines", "L'IA comme moteur de croissance économique et de progrès matériel", "Libération des humains des tâches pénibles par l'automatisation"],
+                impacts: ["Augmentation spectaculaire de la productivité dans divers secteurs", "Risque de déshumanisation des interactions et des services", "Création de nouvelles richesses et opportunités économiques", "Déplacement d'emplois et nécessité de reconversion professionnelle", "Exacerbation des questions d'équité et de répartition des bénéfices"]
+            },
+            {
+                name: "Le Contre-Pouvoir Algorithmique",
+                subtitle: "Le Méfiant des Géants Tech",
+                summary: "Exige un contrôle exclusif sur les données personnelles, refusant tout partage non explicitement consenti et craignant l'accumulation de pouvoir par les entités IA.",
+                qualities: ["Vigilance sur la protection de la vie privée", "Défense de la souveraineté numérique individuelle", "Méfiance envers les monopoles technologiques", "Conscience des risques liés à la centralisation des données", "Sensibilité aux enjeux de pouvoir et de surveillance"],
+                visions: ["Des architectures décentralisées et des protocoles de confidentialité renforcés", "Une législation sur les données donnant un contrôle total à l'individu", "Émergence d'alternatives open-source aux grandes IA", "Transparence totale sur l'usage des données par les entreprises", "Une société où la vie privée est un droit absolu, non une marchandise"],
+                impacts: ["Freine le développement de services personnalisés basés sur le partage de données", "Renforce la sécurité et la confidentialité des informations personnelles", "Peut entraver la capacité d'apprentissage des IA sans données massives", "Impulse l'innovation en matière de confidentialité et de cryptographie", "Favorise la résilience des systèmes face aux attaques et aux fuites de données"]
+            },
+            {
+                name: "Le Stratège Discret",
+                subtitle: "Le Gestionnaire Passif-Actif",
+                summary: "Préfère que l'IA opère de manière autonome, n'intervenant qu'en cas de problèmes majeurs, confiant en sa capacité à s'auto-optimiser sans ajustements constants.",
+                qualities: ["Confiance dans l'autorégulation des systèmes IA", "Capacité à déléguer des tâches à long terme", "Approche pragmatique de la gestion des ressources", "Patience et tolérance pour les ajustements mineurs", "Focus sur les résultats finaux plutôt que sur le processus"],
+                visions: ["Des IA résilientes et auto-apprenantes nécessitant peu de maintenance", "Des systèmes d'alerte intelligents pour signaler les problèmes critiques", "Une utilisation de l'IA minimisant le temps de supervision humaine", "L'IA comme assistante fiable et indépendante pour la gestion quotidienne", "Une collaboration où l'humain définit la direction et l'IA trouve le chemin"],
+                impacts: ["Libère du temps et des ressources humaines pour d'autres activités", "Risque de laisser des problèmes mineurs s'aggraver avant intervention", "Optimisation des processus par l'apprentissage continu de l'IA", "Nécessite des mécanismes de surveillance robustes pour détecter les déviations", "Potentiel de décharger l'utilisateur de la micro-gestion"]
+            },
+            {
+                name: "Le Technocrate Assuré",
+                subtitle: "L'Adepte de la Responsabilité Distribuée",
+                summary: "Reconnaît la complexité de la responsabilité dans les systèmes IA et plaide pour une distribution des charges entre développeurs, opérateurs et l'IA elle-même, selon son degré d'autonomie.",
+                qualities: ["Compréhension nuancée des enjeux juridiques de l'IA", "Ouverture aux nouveaux paradigmes de responsabilité", "Recherche de solutions adaptées à la nature de l'IA", "Capacité à articuler des cadres éthiques et juridiques innovants", "Sensibilité à la complexité des systèmes autonomes"],
+                visions: ["Des lois reconnaissant une forme de 'personnalité juridique' ou 'd'agence' à l'IA", "Des assurances spécifiques aux risques liés à l'IA", "Une collaboration entre juristes, ingénieurs et éthiciens pour définir les responsabilités", "Des systèmes IA conçus pour tracer et justifier leurs décisions", "Un cadre international pour gérer les responsabilités IA transfrontalières"],
+                impacts: ["Clarification des responsabilités dans des situations complexes", "Innovation dans les cadres juridiques et éthiques de l'IA", "Risque de bureaucratisation et d'augmentation des litiges", "Encourage le développement d'IA plus redevables", "Soulève des questions philosophiques sur l'agence de l'IA"]
+            },
+            {
+                name: "Le Mentor Virtuel",
+                subtitle: "L'Éducateur par l'Intervention Proactive",
+                summary: "Considère son rôle comme un guide actif pour l'IA, la façonnant et la calibrant constamment pour affiner ses réponses et l'aligner précisément sur ses intentions.",
+                qualities: ["Pédagogique et patient avec l'IA", "Désir de personnaliser et d'optimiser l'expérience IA", "Attention aux détails et à la précision", "Volonté d'investir du temps dans l'apprentissage de l'IA", "Confiance dans la capacité de l'IA à être façonnée"],
+                visions: ["Des interfaces IA intuitives pour la personnalisation", "L'IA comme apprenti fidèle et évolutif", "Une relation utilisateur-IA basée sur l'apprentissage mutuel", "Des outils de feedback granulaire pour guider l'IA", "L'IA reflétant et amplifiant les valeurs et préférences de l'utilisateur"],
+                impacts: ["Création d'une IA hautement personnalisée et efficace pour l'utilisateur", "Nécessite un investissement en temps significatif de la part de l'utilisateur", "Peut générer une dépendance à l'IA spécifique entraînée", "Amélioration continue de l'IA par un feedback qualifié", "Réduit les risques de biais si le 'mentorat' est diversifié"]
+            },
+            {
+                name: "L'Usager Cautèle",
+                subtitle: "Le Sceptique de l'IA",
+                summary: "Maintient une approche mesurée envers l'IA, préférant une supervision humaine constante pour toute action significative et minimisant les risques liés à son autonomie.",
+                qualities: ["Prudence et méfiance justifiée", "Sens critique envers les promesses de l'IA", "Exigence de validation humaine pour les décisions importantes", "Priorisation de la sécurité et de la réversibilité", "Conscience des limites et des erreurs potentielles de l'IA"],
+                visions: ["L'IA agissant uniquement sous commande explicite et directe", "Des garde-fous humains systématiques dans les boucles de décision de l'IA", "La technologie IA restant un outil, jamais un substitut à l'autorité humaine", "Des 'kill switch' ou systèmes d'interruption faciles", "Prévention des scénarios de 'boîte noire' par une supervision constante"],
+                impacts: ["Réduction significative des erreurs coûteuses ou dangereuses de l'IA", "Limitation de l'efficience et de l'échelle des applications de l'IA", "Coûts opérationnels potentiellement plus élevés dus à l'intervention humaine requise", "Maintien d'un haut niveau de contrôle humain sur la technologie", "Potentiel de sous-estimer les capacités réelles de l'IA"]
+            },
+            {
+                name: "Le Facilitateur Inclusif",
+                subtitle: "L'Activiste du Droit d'Accès",
+                summary: "Convaincu que l'IA doit être un levier pour réduire les inégalités sociales et technologiques, plaidant pour un accès universel et équitable à ses bénéfices pour tous les citoyens.",
+                qualities: ["Fort engagement social", "Visionnaire en matière d'inclusion numérique", "Plaidoyer pour des politiques publiques d'accès à l'IA", "Reconnaissance du potentiel émancipateur de l'IA", "Volonté de démocratiser la technologie"],
+                visions: ["Des programmes gouvernementaux de distribution gratuite d'IA", "L'IA comme instrument de développement durable et d'éducation", "Des standards d'interopérabilité pour éviter les verrouillages propriétaires", "Gouvernance ouverte des infrastructures IA critiques", "Fin de la discrimination technologique basée sur le statut socio-économique"],
+                impacts: ["Amélioration du capital humain global par l'accès à l'IA", "Nécessité de financements publics significatifs pour les infrastructures et la maintenance", "Potentiel d'augmenter la résilience sociale face aux défis mondiaux", "Risque de créer de nouvelles dépendances si l'accès n'est pas accompagné d'une éducation critique", "Renforcement de la cohésion sociale par le partage des ressources technologiques"]
+            },
+            {
+                name: "Le Visionnaire Synthétique",
+                subtitle: "Le Créateur de Futurs Éthiques",
+                summary: "Adopte une éthique pragmatique et adaptative, cherchant à façonner l'évolution de l'IA par l'expérimentation et l'ajustement constant des normes, priorisant les bénéfices concrets.",
+                qualities: ["Ouverture d'esprit et flexibilité éthique", "Orientation vers l'expérimentation et l'apprentissage par la pratique", "Capacité à équilibrer risques et bénéfices", "Recherche de solutions innovantes aux dilemmes éthiques", "Vision évolutive de la moralité dans le contexte technologique"],
+                visions: ["Des 'sandboxes' réglementaires pour tester de nouvelles applications IA", "Des cadres éthiques dynamiques mis à jour en fonction des découvertes", "L'IA comme laboratoire pour explorer de nouvelles formes de coexistence éthique", "Coconstruction des normes éthiques avec la communauté technologique et citoyenne", "Un futur où l'éthique est un processus continu d'adaptation et de réflexion"],
+                impacts: ["Accélération de l'innovation et du déploiement des IA bénéfiques", "Risque de 'dérive éthique' si la surveillance n'est pas rigoureuse", "Développement de solutions plus agiles et réactives aux problèmes éthiques", "Exige une haute maturité des parties prenantes et des mécanismes de réversibilité", "Contribue à une compréhension plus profonde de l'impact réel de l'IA"]
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let scores = {}; // To store scores for each axis
+        const quizContainer = document.getElementById('quiz-container');
+
+        // Initialize scores for each axis
+        axes.forEach(axis => {
+            scores[axis.id] = 0;
+        });
+
+        const axisOrder = axes.map(axis => axis.id); // Maintain the order of axes as defined
+
+        function renderInitialState() {
+            quizContainer.innerHTML = `
+                <div class="max-w-xl w-full mx-auto p-8 md:p-12 bg-primary-bg border-2 border-dark-text shadow-swiss rounded-lg transition-all duration-500 decelerate">
+                    <h2 class="font-display text-3xl md:text-4xl font-extrabold mb-6 text-center text-dark-text leading-tight">
+                        Découvrez votre Archétype d'IA
+                    </h2>
+                    <p class="font-body text-secondary-text text-lg mb-8 text-center leading-relaxed">
+                        Ce quiz, vous aidera à cerner votre perception de l'intelligence artificielle.
+                        Explorez votre positionnement entre les pôles de la souveraineté humaine absolue et de la souveraineté partagée, entre la transparence algorithmique et la transparence fonctionnelle, et bien d'autres dualités.
+                        Prêt à explorer votre vision de l'IA ?
+                    </p>
+                    <div class="flex justify-center">
+                        <button id="start-quiz-btn" class="px-8 py-4 bg-accent-red text-primary-bg font-display text-xl font-bold rounded-lg shadow-swiss transition-all duration-200 ease-in-out hover:scale-105 hover:shadow-swiss-active focus:outline-none focus:ring-4 focus:ring-accent-red focus:ring-opacity-50 active:scale-95">
+                            Commencer le Quiz
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('start-quiz-btn').addEventListener('click', startQuiz);
+            document.addEventListener('keydown', handleInitialEnter);
+        }
+
+        function handleInitialEnter(event) {
+            if (event.key === 'Enter') {
+                document.getElementById('start-quiz-btn').click();
+                document.removeEventListener('keydown', handleInitialEnter);
+            }
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            // Reset scores
+            axes.forEach(axis => {
+                scores[axis.id] = 0;
+            });
+            document.removeEventListener('keydown', handleInitialEnter); // Ensure initial enter listener is removed
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            if (currentQuestionIndex >= axes.length * 6) { // Total questions
+                showResults();
+                return;
+            }
+
+            const axisIndex = Math.floor(currentQuestionIndex / 6);
+            const questionInAxisIndex = currentQuestionIndex % 6;
+            const currentAxis = axes[axisIndex];
+            const questionText = currentAxis.questions[questionInAxisIndex];
+
+            const totalQuestions = axes.length * 6;
+            const progress = `Question ${currentQuestionIndex + 1} sur ${totalQuestions}`;
+
+            quizContainer.innerHTML = `
+                <div class="max-w-2xl w-full mx-auto p-8 md:p-12 bg-primary-bg border-2 border-dark-text shadow-swiss rounded-lg transition-all duration-500 decelerate">
+                    <p class="font-body text-sm font-semibold text-accent-red mb-4 text-center">${progress}</p>
+                    <p class="font-body text-lg md:text-xl font-medium text-secondary-text mb-8 text-center leading-relaxed">
+                        <span class="font-semibold">${currentAxis.id}:</span> ${questionText}
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <button id="answer-yes" data-value="1" class="quiz-button px-6 py-4 bg-primary-bg border-2 border-dark-text text-dark-text font-display text-xl font-bold rounded-lg shadow-swiss-sm transition-all duration-200 ease-in-out hover:scale-105 hover:bg-light-gray hover:text-accent-red hover:shadow-swiss-active focus:outline-none focus:ring-4 focus:ring-accent-red focus:ring-opacity-50 active:scale-95">
+                            Oui
+                        </button>
+                        <button id="answer-no" data-value="-1" class="quiz-button px-6 py-4 bg-primary-bg border-2 border-dark-text text-dark-text font-display text-xl font-bold rounded-lg shadow-swiss-sm transition-all duration-200 ease-in-out hover:scale-105 hover:bg-light-gray hover:text-accent-red hover:shadow-swiss-active focus:outline-none focus:ring-4 focus:ring-accent-red focus:ring-opacity-50 active:scale-95">
+                            Non
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('answer-yes').addEventListener('click', () => handleAnswer(1));
+            document.getElementById('answer-no').addEventListener('click', () => handleAnswer(-1));
+            document.addEventListener('keydown', handleQuizEnter);
+            // Default focus for keyboard navigation
+            document.getElementById('answer-yes').focus();
+        }
+
+        function handleQuizEnter(event) {
+            if (event.key === 'Enter') {
+                const focusedElement = document.activeElement;
+                if (focusedElement && focusedElement.classList.contains('quiz-button')) {
+                    focusedElement.click();
+                } else {
+                    // If no button is focused, simulate click on 'Yes'
+                    document.getElementById('answer-yes').click();
+                }
+            }
+        }
+
+        function handleAnswer(value) {
+            document.removeEventListener('keydown', handleQuizEnter);
+            const axisIndex = Math.floor(currentQuestionIndex / 6);
+            const currentAxis = axes[axisIndex];
+            scores[currentAxis.id] += value;
+            currentQuestionIndex++;
+            renderQuestion();
+        }
+
+        function calculateArchetype() {
+            // This is a simplified matching logic. A more sophisticated one would involve
+            // mapping score ranges to specific archetype profiles or using a weighted sum.
+            // For now, let's just pick one based on the dominant poles.
+            // This is a placeholder for a complex matching algorithm based on the axis scores.
+            // Given the lack of a defined mapping from axis scores to archetypes in the prompt,
+            // I'll create a simplified logic for demonstration.
+
+            // Each archetype has a general 'vibe' that leans towards certain poles.
+            // I will match archetypes based on a simplistic sum of their 'qualities', 'visions', 'impacts'
+            // against the poles, but this is highly heuristic.
+            // A more robust solution would require explicit mapping in the JSON.
+
+            // For now, let's just use a direct lookup for a few archetypes based on a "strongest score"
+            // on one of the first few axes, or a combined average. This is a heuristic.
+            // Since no specific mapping is given, I'll select the archetype based on a general
+            // interpretation of the *overall tone* of the answers.
+
+            let totalScore = 0;
+            let dominantAxis = '';
+            let maxScore = -Infinity;
+
+            for (const axisId in scores) {
+                totalScore += scores[axisId];
+                if (Math.abs(scores[axisId]) > maxScore) {
+                    maxScore = Math.abs(scores[axisId]);
+                    dominantAxis = axisId;
+                }
+            }
+
+            // Simplified archetype selection:
+            // This is a very basic heuristic. A real quiz would need a detailed mapping.
+            // I'll try to find an archetype that broadly aligns with the overall positive/negative leaning
+            // (towards Pole A or Pole B) and the most dominant axis.
+
+            let chosenArchetype = null;
+
+            if (scores['Souveraineté'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Souverain Numérique");
+            else if (scores['Souveraineté'] <= -3) chosenArchetype = archetypes.find(a => a.name === "L'Architecte Collaboratif");
+            else if (scores['Transparence'] >= 3) chosenArchetype = archetypes.find(a => a.name === "L'Auditeur Transparent");
+            else if (scores['Transparence'] <= -3) chosenArchetype = archetypes.find(a => a.name === "Le Pragmaticien de la Donnée");
+            else if (scores['Autonomie'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Maître d'Œuvre Autonome");
+            else if (scores['Autonomie'] <= -3) chosenArchetype = archetypes.find(a => a.name === "L'Usager Cautèle");
+            else if (scores['Éthique'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Gardien Éthique");
+            else if (scores['Éthique'] <= -3) chosenArchetype = archetypes.find(a => a.name === "Le Visionnaire Synthétique");
+            else if (scores['Data'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Contre-Pouvoir Algorithmique");
+            else if (scores['Data'] <= -3) chosenArchetype = archetypes.find(a => a.name === "Le Pragmaticien de la Donnée"); // Re-use
+            else if (scores['Intervention'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Mentor Virtuel");
+            else if (scores['Intervention'] <= -3) chosenArchetype = archetypes.find(a => a.name === "Le Stratège Discret");
+            else if (scores['Évolution'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Régulateur Prudent");
+            else if (scores['Évolution'] <= -3) chosenArchetype = archetypes.find(a => a.name === "Le Partenaire Évolutif");
+            else if (scores['Responsabilité'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Souverain Numérique"); // Re-use
+            else if (scores['Responsabilité'] <= -3) chosenArchetype = archetypes.find(a => a.name === "Le Technocrate Assuré");
+            else if (scores['Accès'] >= 3) chosenArchetype = archetypes.find(a => a.name === "Le Démocrate de l'IA");
+            else if (scores['Accès'] <= -3) chosenArchetype = archetypes.find(a => a.name === "Le Facilitateur Inclusif"); // Re-use as the closest one.
+            else if (scores['Finalité'] >= 3) chosenArchetype = archetypes.find(a => a.name === "L'Optimisateur Impératif");
+            else if (scores['Finalité'] <= -3) chosenArchetype = archetypes.find(a => a.name === "L'Explorateur Relationnel");
+            
+            // Fallback if no specific condition met, just pick one randomly or a default
+            if (!chosenArchetype) {
+                const totalScoreAbs = Object.values(scores).reduce((acc, curr) => acc + Math.abs(curr), 0);
+                if (totalScoreAbs < 10) { // If responses were very neutral
+                    chosenArchetype = archetypes.find(a => a.name === "L'Architecte Collaboratif") || archetypes[0];
+                } else if (totalScore > 0) { // Leaning towards Pole A overall
+                    chosenArchetype = archetypes.find(a => a.name === "Le Souverain Numérique") || archetypes[0];
+                } else { // Leaning towards Pole B overall
+                    chosenArchetype = archetypes.find(a => a.name === "Le Partenaire Évolutif") || archetypes[0];
+                }
+            }
+            return chosenArchetype;
+        }
+
+        function showResults() {
+            const resultArchetype = calculateArchetype();
+
+            if (!resultArchetype) {
+                quizContainer.innerHTML = `
+                    <div class="max-w-xl w-full mx-auto p-8 md:p-12 bg-primary-bg border-2 border-dark-text shadow-swiss rounded-lg">
+                        <h2 class="font-display text-3xl md:text-4xl font-extrabold mb-6 text-center text-dark-text leading-tight">
+                            Erreur de calcul d'archétype
+                        </h2>
+                        <p class="font-body text-secondary-text text-lg mb-8 text-center">
+                            Désolé, nous n'avons pas pu déterminer votre archétype. Veuillez réessayer.
+                        </p>
+                        <div class="flex justify-center">
+                            <button onclick="startQuiz()" class="px-8 py-4 bg-accent-red text-primary-bg font-display text-xl font-bold rounded-lg shadow-swiss transition-all duration-200 ease-in-out hover:scale-105 hover:shadow-swiss-active focus:outline-none focus:ring-4 focus:ring-accent-red focus:ring-opacity-50 active:scale-95">
+                                Recommencer
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            quizContainer.innerHTML = `
+                <div class="max-w-4xl w-full mx-auto p-8 md:p-12 bg-primary-bg border-2 border-dark-text shadow-swiss rounded-lg transition-all duration-500 decelerate">
+                    <h2 class="font-display text-4xl md:text-5xl font-extrabold mb-4 text-center text-accent-red leading-tight">
+                        Votre Archétype : <br class="md:hidden" /> ${resultArchetype.name}
+                    </h2>
+                    <h3 class="font-body text-xl md:text-2xl font-medium text-secondary-text mb-8 text-center leading-relaxed">
+                        "${resultArchetype.subtitle}"
+                    </h3>
+                    <p class="font-body text-lg md:text-xl text-dark-text mb-12 text-center leading-relaxed">
+                        ${resultArchetype.summary}
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 mb-12">
+                        <div class="p-6 bg-light-gray border-2 border-medium-gray rounded-lg shadow-swiss-sm">
+                            <h4 class="font-display text-2xl font-bold text-dark-text mb-4 border-b-2 border-accent-red pb-2">Qualités</h4>
+                            <ul class="list-none space-y-3 pl-0">
+                                ${resultArchetype.qualities.map(q => `<li class="flex items-start text-secondary-text font-body text-base">
+                                    <span class="mr-3 text-accent-red text-xl leading-none">&bull;</span>
+                                    <span>${q}</span>
+                                </li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="p-6 bg-light-gray border-2 border-medium-gray rounded-lg shadow-swiss-sm">
+                            <h4 class="font-display text-2xl font-bold text-dark-text mb-4 border-b-2 border-accent-red pb-2">Visions</h4>
+                            <ul class="list-none space-y-3 pl-0">
+                                ${resultArchetype.visions.map(v => `<li class="flex items-start text-secondary-text font-body text-base">
+                                    <span class="mr-3 text-accent-red text-xl leading-none">&bull;</span>
+                                    <span>${v}</span>
+                                </li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="p-6 bg-light-gray border-2 border-medium-gray rounded-lg shadow-swiss-sm">
+                            <h4 class="font-display text-2xl font-bold text-dark-text mb-4 border-b-2 border-accent-red pb-2">Impacts</h4>
+                            <ul class="list-none space-y-3 pl-0">
+                                ${resultArchetype.impacts.map(i => `<li class="flex items-start text-secondary-text font-body text-base">
+                                    <span class="mr-3 text-accent-red text-xl leading-none">&bull;</span>
+                                    <span>${i}</span>
+                                </li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center">
+                        <button onclick="startQuiz()" class="px-8 py-4 bg-accent-red text-primary-bg font-display text-xl font-bold rounded-lg shadow-swiss transition-all duration-200 ease-in-out hover:scale-105 hover:shadow-swiss-active focus:outline-none focus:ring-4 focus:ring-accent-red focus:ring-opacity-50 active:scale-95">
+                            Recommencer le Quiz
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.removeEventListener('keydown', handleQuizEnter); // Ensure quiz enter listener is removed
+        }
+
+        
+        function exportResultsPNG() {
+            const el = document.getElementById('results-card');
+            if (!el || typeof html2canvas === 'undefined') return;
+
+            requestAnimationFrame(() => {
+                html2canvas(el, {
+                    backgroundColor: null,
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: false
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    const title = (el.querySelector('h2')?.innerText || 'AI-Archetype')
+                        .replace(/\s+/g, '-')
+                        .replace(/[^a-zA-Z0-9\-]/g, '')
+                        .slice(0, 80);
+
+                    link.download = `${title || 'AI-Archetype'}-result.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                });
+            });
+        }
+
+// Initial render
+        renderInitialState();
+    </script>
+</body>
+</html>
